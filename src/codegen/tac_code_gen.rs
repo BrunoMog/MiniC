@@ -165,6 +165,49 @@ fn translate_expression(expression: CheckedExpr, env: &mut Environment) -> (Addr
             instructions.push(Instruction::BinaryAssignment(Operator::Add, temp.clone(), l_addr, r_addr));
             (temp, instructions)
         }
+        // String Expressions. 'concat', 'len' and 'contains' operate over Str and Array values.
+        Expr::Concat(left, right) => {
+            let (l_addr, l_instructions) = translate_expression(*left, env);
+            let (r_addr, r_instructions) = translate_expression(*right, env);
+            let mut instructions = [l_instructions, r_instructions].concat();
+            let temp = Address::Temporary(env.new_temporary(), expression.ty);
+            instructions.push(Instruction::BinaryAssignment(Operator::Concat, temp.clone(), l_addr, r_addr));
+            (temp, instructions)
+        },
+        Expr::Len(arg) => {
+            let (addr, mut instructions) = translate_expression(*arg, env);
+            let temp = Address::Temporary(env.new_temporary(), expression.ty);
+            instructions.push(Instruction::UnaryAssignment(Operator::Len, temp.clone(), addr));
+            (temp, instructions)
+        },
+        Expr::Contains(container, item) => {
+            let (cont_addr, cont_instructions) = translate_expression(*container, env);
+            let (item_addr, item_instructions) = translate_expression(*item, env);
+            let mut instructions = [cont_instructions, item_instructions].concat();
+            let temp = Address::Temporary(env.new_temporary(), expression.ty);
+            instructions.push(Instruction::BinaryAssignment(Operator::Contains, temp.clone(), cont_addr, item_addr));
+            (temp, instructions)
+        },
+        // Function Call Expressions. The result of the call is stored in a fresh temporary.
+        // The translation follows the same pattern as Statement::Call: first evaluate all
+        // arguments, then emit a 'param' instruction for each, then emit the call itself.
+        //
+        // addresses_and_instructions :: [(Address, [Instruction])]
+        Expr::Call { name, args } => {
+            let addresses_and_instructions = args.into_iter()
+                .map(|expr| translate_expression(expr, env))
+                .collect::<Vec<_>>();
+            let mut instructions = addresses_and_instructions.iter()
+                .fold(vec![], |mut acc, (_, inst)| { acc.extend(inst.clone()); acc });
+
+            // includes a 'param' instruction for every address built from the arguments.
+            for (addr, _) in &addresses_and_instructions {
+                instructions.push(Instruction::Param(addr.clone()));
+            }
+            let temp = Address::Temporary(env.new_temporary(), expression.ty);
+            instructions.push(Instruction::Call(Some(temp.clone()), name, addresses_and_instructions.len()));
+            (temp, instructions)
+        },
         _ => todo!()
     }
 }
