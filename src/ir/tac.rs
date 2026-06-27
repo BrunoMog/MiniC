@@ -43,6 +43,9 @@ pub enum Operator {
     NE,                // a != b
     SL,                // shift left
     SR,                // shift right
+    Concat,            // a ++ b   (string concatenation)
+    Len,               // len(a)   (string or array length)
+    Contains,          // contains(a, b)
 }
 
 // do i = i + 1 while(a[i] < v);
