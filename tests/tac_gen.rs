@@ -3,6 +3,7 @@
 use mini_c::ir::ast::{CheckedExpr, CheckedStmt, ExprD, Expr, Literal, Statement, StatementD, Type};
 use mini_c::ir::tac::{Address, Instruction, Operator};
 use mini_c::codegen::tac_code_gen::{Environment, translate_statement};
+use mini_c::codegen::linker::Linker;
 
 // --- Helpers to build type-annotated AST nodes ---
 
@@ -174,7 +175,8 @@ fn test_contains() {
 fn test_call_to_upper() {
     let stmt = assign("result", call("toUpper", vec![str_var("s")], Type::Str));
 
-    let mut env = Environment::new();
+    let linker = Linker::new();
+    let mut env = Environment::with_linker(&linker);
     let instructions = translate_statement(stmt, &mut env);
 
     let s      = Address::Variable("s".to_string(), Type::Str);
@@ -183,7 +185,7 @@ fn test_call_to_upper() {
 
     assert_eq!(instructions, vec![
         Instruction::Param(s),
-        Instruction::Call(Some(temp.clone()), "toUpper".to_string(), 1),
+        Instruction::ExternCall(Some(temp.clone()), "toUpper".to_string(), 1),
         Instruction::CopyAssignment(result, temp),
     ]);
 }
@@ -198,7 +200,8 @@ fn test_call_to_upper() {
 fn test_call_to_lower() {
     let stmt = assign("result", call("toLower", vec![str_var("s")], Type::Str));
 
-    let mut env = Environment::new();
+    let linker = Linker::new();
+    let mut env = Environment::with_linker(&linker);
     let instructions = translate_statement(stmt, &mut env);
 
     let s      = Address::Variable("s".to_string(), Type::Str);
@@ -207,7 +210,7 @@ fn test_call_to_lower() {
 
     assert_eq!(instructions, vec![
         Instruction::Param(s),
-        Instruction::Call(Some(temp.clone()), "toLower".to_string(), 1),
+        Instruction::ExternCall(Some(temp.clone()), "toLower".to_string(), 1),
         Instruction::CopyAssignment(result, temp),
     ]);
 }
@@ -222,7 +225,8 @@ fn test_call_to_lower() {
 fn test_call_str_to_int() {
     let stmt = assign("n", call("strToInt", vec![str_var("s")], Type::Int));
 
-    let mut env = Environment::new();
+    let linker = Linker::new();
+    let mut env = Environment::with_linker(&linker);
     let instructions = translate_statement(stmt, &mut env);
 
     let s    = Address::Variable("s".to_string(), Type::Str);
@@ -231,7 +235,7 @@ fn test_call_str_to_int() {
 
     assert_eq!(instructions, vec![
         Instruction::Param(s),
-        Instruction::Call(Some(temp.clone()), "strToInt".to_string(), 1),
+        Instruction::ExternCall(Some(temp.clone()), "strToInt".to_string(), 1),
         Instruction::CopyAssignment(n, temp),
     ]);
 }
@@ -246,7 +250,8 @@ fn test_call_str_to_int() {
 fn test_call_str_to_float() {
     let stmt = assign("x", call("strToFloat", vec![str_var("s")], Type::Float));
 
-    let mut env = Environment::new();
+    let linker = Linker::new();
+    let mut env = Environment::with_linker(&linker);
     let instructions = translate_statement(stmt, &mut env);
 
     let s    = Address::Variable("s".to_string(), Type::Str);
@@ -255,7 +260,7 @@ fn test_call_str_to_float() {
 
     assert_eq!(instructions, vec![
         Instruction::Param(s),
-        Instruction::Call(Some(temp.clone()), "strToFloat".to_string(), 1),
+        Instruction::ExternCall(Some(temp.clone()), "strToFloat".to_string(), 1),
         Instruction::CopyAssignment(x, temp),
     ]);
 }
@@ -272,7 +277,8 @@ fn test_call_str_to_float() {
 fn test_call_substr() {
     let stmt = assign("result", call("substr", vec![str_var("s"), int_lit(0), int_lit(3)], Type::Str));
 
-    let mut env = Environment::new();
+    let linker = Linker::new();
+    let mut env = Environment::with_linker(&linker);
     let instructions = translate_statement(stmt, &mut env);
 
     let s      = Address::Variable("s".to_string(), Type::Str);
@@ -285,7 +291,7 @@ fn test_call_substr() {
         Instruction::Param(s),
         Instruction::Param(zero),
         Instruction::Param(three),
-        Instruction::Call(Some(temp.clone()), "substr".to_string(), 3),
+        Instruction::ExternCall(Some(temp.clone()), "substr".to_string(), 3),
         Instruction::CopyAssignment(result, temp),
     ]);
 }
